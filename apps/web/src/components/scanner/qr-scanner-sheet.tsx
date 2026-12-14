@@ -88,6 +88,7 @@ export function QrScannerSheet() {
         setStatusNote(null);
         closeScanner();
         router.push(`/receipts/${result.receipt.id}`);
+        router.refresh();
       } catch {
         setErrorMsg('Falha inesperada ao processar QR Code. Tente novamente.');
         setStatusNote(null);

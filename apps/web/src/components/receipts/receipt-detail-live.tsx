@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -32,6 +32,7 @@ import { tsr } from '@/lib/tsr-client';
 export function ReceiptDetailLive({ receiptId }: { receiptId: string }) {
   const router = useRouter();
   const tsrQueryClient = tsr.useQueryClient();
+  const prevStatusRef = useRef<string | null>(null);
 
   const { data } = tsr.receipts.getById.useQuery({
     queryKey: QUERY_KEYS.receiptDetail(receiptId),
@@ -43,6 +44,19 @@ export function ReceiptDetailLive({ receiptId }: { receiptId: string }) {
       return st === 'QUEUED' || st === 'PROCESSING' || st === 'COOLDOWN_RETRY' ? 2500 : false;
     },
   });
+
+  const currentStatus = data?.body?.status ?? null;
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    if (prev && prev !== 'COMPLETED' && currentStatus === 'COMPLETED') {
+      void tsrQueryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void tsrQueryClient.invalidateQueries({ queryKey: QUERY_KEYS.receiptsRoot });
+      router.refresh();
+    }
+    if (currentStatus) {
+      prevStatusRef.current = currentStatus;
+    }
+  }, [currentStatus, router, tsrQueryClient]);
 
   const retryMutation = tsr.receipts.retry.useMutation({
     onSuccess: (res) => {

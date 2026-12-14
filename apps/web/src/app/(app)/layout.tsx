@@ -5,6 +5,7 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { AppProviders } from '@/components/providers/app-providers';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
+import { PullToRefreshHandler } from '@/components/layout/pull-to-refresh';
 import { QrScannerSheet } from '@/components/scanner/qr-scanner-sheet';
 import { formatCentsToBrl } from '@/lib/format';
 import { makeQueryClient } from '@/lib/query-client';
@@ -77,6 +78,7 @@ export default async function ProtectedAppLayout({
           </div>
         </div>
 
+        <PullToRefreshHandler />
         <MobileBottomNav />
         <QrScannerSheet />
       </HydrationBoundary>

@@ -12,7 +12,7 @@ body {
   background-color: #f1f5f9;
   color: #0f172a;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: auto;
 }
 
 @layer utilities {

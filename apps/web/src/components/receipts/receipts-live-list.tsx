@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ChevronRight,
   Clock,
@@ -35,7 +36,9 @@ export function ReceiptsLiveList({
   };
   compact?: boolean;
 }) {
+  const router = useRouter();
   const tsrQueryClient = tsr.useQueryClient();
+  const prevActiveQueueCountRef = useRef<number | null>(null);
 
   const { data } = tsr.receipts.list.useQuery({
     queryKey: QUERY_KEYS.receiptsList(filters),
@@ -47,12 +50,26 @@ export function ReceiptsLiveList({
         limit: compact ? 5 : 40,
       },
     },
+    refetchOnMount: 'always',
     // Ativa atualizacao em tempo real SOMENTE enquanto houver notas na fila ou em cooldown
     refetchInterval: (query) => {
       const count = query.state.data?.body?.activeQueueCount ?? 0;
       return count > 0 ? 3000 : false;
     },
   });
+
+  const activeQueueCount = data?.body?.activeQueueCount ?? 0;
+
+  // Quando uma nota sai da fila (conclui em background), atualiza automaticamente /analytics e /dashboard
+  useEffect(() => {
+    const prev = prevActiveQueueCountRef.current;
+    if (prev !== null && activeQueueCount < prev) {
+      void tsrQueryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void tsrQueryClient.invalidateQueries({ queryKey: QUERY_KEYS.receiptsRoot });
+      router.refresh();
+    }
+    prevActiveQueueCountRef.current = activeQueueCount;
+  }, [activeQueueCount, router, tsrQueryClient]);
 
   const retryMutation = tsr.receipts.retry.useMutation({
     onSuccess: async () => {
@@ -61,7 +78,6 @@ export function ReceiptsLiveList({
   });
 
   const items: ReceiptSummaryDto[] = data?.body?.items ?? [];
-  const activeQueueCount = data?.body?.activeQueueCount ?? 0;
 
   if (items.length === 0) {
     return (

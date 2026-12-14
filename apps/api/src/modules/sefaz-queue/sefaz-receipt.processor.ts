@@ -132,25 +132,32 @@ export class SefazReceiptProcessor extends WorkerHost {
       return;
     }
 
-    // Caso 1: Consulta demorou mais que 10s -> marca flag + agenda no Delayed ZSET p/ daqui a 5 minutos
-    if (err instanceof SefazTimeoutError) {
+    // Caso 1: Timeout (>10s) OU falha persistente a partir da 2a tentativa -> marca flag + cooldown de 5 min
+    if (err instanceof SefazTimeoutError || attemptNumber >= 2) {
       const nextRetryAt = new Date(Date.now() + this.cooldownDelayMs);
+      const isTimeout = err instanceof SefazTimeoutError;
+      const reasonPrefix = isTimeout
+        ? `SEFAZ excedeu timeout de ${Math.round(this.workerTimeoutMs / 1000)}s.`
+        : err instanceof Error
+          ? err.message
+          : 'Falha persistente ao consultar SEFAZ.';
+
       await this.prisma.receipt.update({
         where: { id: receiptId },
         data: {
           status: 'COOLDOWN_RETRY',
           cooldownFlag: true,
           nextRetryAt,
-          lastError: `SEFAZ excedeu timeout de ${Math.round(
-            this.workerTimeoutMs / 1000,
-          )}s. Reagendada com flag de espera de ${Math.round(this.cooldownDelayMs / 60000)} min.`,
+          lastError: `${reasonPrefix} Reagendada com flag de espera de ${Math.round(
+            this.cooldownDelayMs / 60000,
+          )} min.`,
         },
       });
       await this.queueProducer.enqueueDelayedCooldown(receiptId, this.cooldownDelayMs);
       return;
     }
 
-    // Caso 2: Falhou rapido dentro dos 10s (ex: erro transitorio HTTP 5xx ou contingencia) -> volta pra fila
+    // Caso 2: 1a falha rapida dentro dos 10s -> faz 1 retry curto (5s) antes de entrar em cooldown
     const shortNextRetry = new Date(Date.now() + SHORT_RETRY_DELAY_MS);
     await this.prisma.receipt.update({
       where: { id: receiptId },

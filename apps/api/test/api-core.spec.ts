@@ -161,30 +161,39 @@ describe('SEFAZ NutriFin API Core Tests', () => {
       expect(secondUpdateCall.data.nextRetryAt.getTime()).toBeGreaterThanOrEqual(before + 299000);
     });
 
-    it('reenfileira rapidamente sem flag de 5 min quando falha transitoria ocorre em menos de 10s', async () => {
+    it('faz 1 retry curto na 1a falha rapida e entra em cooldown de 5 min a partir da 2a falha (ex: chave incorreta)', async () => {
       const updateMock = jest.fn().mockResolvedValue({});
       const prismaMock = {
         receipt: {
-          findUnique: jest.fn().mockResolvedValue({
-            id: 'rec-fast-fail',
-            userId: 'user-1',
-            qrCodeUrl: 'https://www4.fazenda.rj.gov.br/consultaNFCe/QRCode?p=33261233444555000166650010000987651123456789',
-            status: 'QUEUED',
-            attempts: 0,
-          }),
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce({
+              id: 'rec-fast-fail',
+              userId: 'user-1',
+              qrCodeUrl: 'https://www4.fazenda.rj.gov.br/consultaNFCe/QRCode?p=33261233444555000166650010000987651123456789',
+              status: 'QUEUED',
+              attempts: 0,
+            })
+            .mockResolvedValueOnce({
+              id: 'rec-fast-fail',
+              userId: 'user-1',
+              qrCodeUrl: 'https://www4.fazenda.rj.gov.br/consultaNFCe/QRCode?p=33261233444555000166650010000987651123456789',
+              status: 'QUEUED',
+              attempts: 1,
+            }),
           update: updateMock,
         },
       } as any;
 
       const completionMock = { persistCompletedReceipt: jest.fn() } as any;
       const producerMock = {
-        enqueueDelayedCooldown: jest.fn(),
+        enqueueDelayedCooldown: jest.fn().mockResolvedValue(undefined),
         enqueueShortRetry: jest.fn().mockResolvedValue(undefined),
       } as any;
 
       jest
         .spyOn(sefazParser, 'fetchAndParseSefazQrCode')
-        .mockRejectedValue(new sefazParser.SefazParseError('HTTP 502 Bad Gateway', true));
+        .mockRejectedValue(new sefazParser.SefazParseError('Chave nao encontrada na SEFAZ', true));
 
       const processor = new SefazReceiptProcessor(
         prismaMock,
@@ -193,13 +202,18 @@ describe('SEFAZ NutriFin API Core Tests', () => {
         new ConfigService(),
       );
 
+      // 1a tentativa (attempts 0 -> 1): retry curto
       await processor.process({ data: { receiptId: 'rec-fast-fail' } } as Job<any>);
-
       expect(producerMock.enqueueShortRetry).toHaveBeenCalledTimes(1);
       expect(producerMock.enqueueDelayedCooldown).not.toHaveBeenCalled();
-      const secondUpdateCall = updateMock.mock.calls[1][0];
-      expect(secondUpdateCall.data.status).toBe('QUEUED');
-      expect(secondUpdateCall.data.cooldownFlag).toBe(false);
+      expect(updateMock.mock.calls[1][0].data.status).toBe('QUEUED');
+      expect(updateMock.mock.calls[1][0].data.cooldownFlag).toBe(false);
+
+      // 2a tentativa (attempts 1 -> 2): entra em cooldown de 5 min
+      await processor.process({ data: { receiptId: 'rec-fast-fail' } } as Job<any>);
+      expect(producerMock.enqueueDelayedCooldown).toHaveBeenCalledWith('rec-fast-fail', 300000);
+      expect(updateMock.mock.calls[3][0].data.status).toBe('COOLDOWN_RETRY');
+      expect(updateMock.mock.calls[3][0].data.cooldownFlag).toBe(true);
     });
   });
 });
