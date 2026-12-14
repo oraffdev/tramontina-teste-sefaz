@@ -1,0 +1,126 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sefaz-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sefaz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sefaz_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sefaz_nutri_fin}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sefaz} -d ${POSTGRES_DB:-sefaz_nutri_fin}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sefaz-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sefaz-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sefaz-net
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: sefaz-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3101
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sefaz}:${POSTGRES_PASSWORD:-sefaz_dev_password}@postgres:5432/${POSTGRES_DB:-sefaz_nutri_fin}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT_INTERNAL: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-sefaz-nutri-fin-jwt-access-secret-2026-secure-key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-sefaz-nutri-fin-jwt-refresh-secret-2026-secure-key}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      JWT_REFRESH_TTL_SECONDS: ${JWT_REFRESH_TTL_SECONDS:-2592000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite-preview}
+      CORS_ORIGIN: http://localhost:${WEB_PORT:-3100}
+      ENABLE_SEFAZ_MOCK: ${ENABLE_SEFAZ_MOCK:-true}
+      SEFAZ_COOLDOWN_MS: ${SEFAZ_COOLDOWN_MS:-300000}
+      SEFAZ_WORKER_TIMEOUT_MS: ${SEFAZ_WORKER_TIMEOUT_MS:-10000}
+    ports:
+      - "${API_PORT:-3101}:3101"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3101/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sefaz-net
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: http://localhost:${WEB_PORT:-3100}
+        BACKEND_INTERNAL_URL: http://api:3101
+    container_name: sefaz-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3100
+      HOSTNAME: 0.0.0.0
+      BACKEND_INTERNAL_URL: http://api:3101
+      NEXT_PUBLIC_APP_URL: http://localhost:${WEB_PORT:-3100}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-sefaz-nutri-fin-jwt-access-secret-2026-secure-key}
+      ENABLE_SEFAZ_MOCK: ${ENABLE_SEFAZ_MOCK:-true}
+      SEFAZ_FRONTEND_TIMEOUT_MS: ${SEFAZ_FRONTEND_TIMEOUT_MS:-3000}
+    ports:
+      - "${WEB_PORT:-3100}:3100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3100/api/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sefaz-net
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: sefaz-tunnel
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    command: tunnel --no-autoupdate --url http://web:3100
+    networks:
+      - sefaz-net
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  sefaz-net:
+    driver: bridge

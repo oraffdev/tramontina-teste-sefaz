@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/dist
+**/coverage
+.git
+.gitignore
+README.md
+explain.md
+.env
+.env.local
