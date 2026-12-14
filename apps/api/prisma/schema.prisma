@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum NutritionalGoal {
+  BALANCED
+  WEIGHT_LOSS
+  MUSCLE_GAIN
+  LOW_ULTRAPROCESSED
+  FAMILY_ECONOMY
+}
+
+enum ReceiptStatus {
+  QUEUED
+  PROCESSING
+  COOLDOWN_RETRY
+  COMPLETED
+  FAILED
+  MANUAL_REVIEW
+}
+
+enum ProcessedVia {
+  FAST_PATH_3S
+  QUEUE_WORKER_10S
+  PENDING
+}
+
+enum ItemCategory {
+  HORTIFRUTI
+  PROTEINAS
+  LATICINIOS
+  GRAOS_CEREAIS
+  PADARIA_MASSAS
+  BEBIDAS
+  ULTRAPROCESSADOS_DOCES
+  MERCEARIA_TEMPEROS
+  LIMPEZA_CASA
+  HIGIENE_PESSOAL
+  OUTROS
+}
+
+enum NovaGroup {
+  IN_NATURA
+  MINIMAMENTE_PROCESSADO
+  INGREDIENTE_CULINARIO
+  PROCESSADO
+  ULTRAPROCESSADO
+  NAO_ALIMENTAR
+}
+
+model User {
+  id                 String          @id @default(cuid())
+  email              String          @unique
+  name               String
+  passwordHash       String
+  monthlyBudgetCents Int             @default(150000)
+  nutritionalGoal    NutritionalGoal @default(BALANCED)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  refreshTokens RefreshToken[]
+  receipts      Receipt[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Receipt {
+  id                  String        @id @default(cuid())
+  userId              String
+  qrCodeUrl           String
+  accessKey           String?
+  uf                  String?       @default("RJ")
+  status              ReceiptStatus @default(QUEUED)
+  cooldownFlag        Boolean       @default(false)
+  attempts            Int           @default(0)
+  nextRetryAt         DateTime?
+  lastError           String?
+  storeName           String?
+  storeCnpj           String?
+  storeAddress        String?
+  issuedAt            DateTime?
+  totalAmountCents    Int?
+  discountAmountCents Int?          @default(0)
+  paymentMethod       String?
+  processedVia        ProcessedVia  @default(PENDING)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items    ReceiptItem[]
+  feedback ReceiptFeedback?
+
+  @@unique([userId, accessKey])
+  @@index([userId, createdAt])
+  @@index([userId, issuedAt])
+  @@index([userId, status])
+  @@index([status, nextRetryAt])
+}
+
+model ReceiptItem {
+  id              String       @id @default(cuid())
+  receiptId       String
+  name            String
+  code            String?
+  quantity        Float
+  unit            String       @default("UN")
+  unitPriceCents  Int
+  totalPriceCents Int
+  category        ItemCategory @default(OUTROS)
+  novaGroup       NovaGroup    @default(MINIMAMENTE_PROCESSADO)
+  createdAt       DateTime     @default(now())
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+  @@index([category])
+}
+
+model ReceiptFeedback {
+  id                    String   @id @default(cuid())
+  receiptId             String   @unique
+  modelUsed             String
+  nutritionalScore      Int
+  financialScore        Int
+  summary               String
+  nutritionalHighlights Json
+  financialHighlights   Json
+  smartSwaps            Json
+  createdAt             DateTime @default(now())
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+}
