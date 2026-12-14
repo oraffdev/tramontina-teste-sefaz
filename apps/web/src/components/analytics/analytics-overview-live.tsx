@@ -66,53 +66,57 @@ export function AnalyticsOverviewLive() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-6">
       <div>
-        <h1 className="text-lg font-extrabold text-slate-900">Saúde & Gastos ({overview.month})</h1>
-        <p className="text-xs text-slate-500">
+        <h1 className="text-lg lg:text-2xl font-extrabold text-slate-900">
+          Saúde & Gastos ({overview.month})
+        </h1>
+        <p className="text-xs lg:text-sm text-slate-500">
           Balanço nutricional (classificação NOVA) e eficiência financeira das suas compras
         </p>
       </div>
 
-      {/* Resumo Duplo */}
-      <section className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-200/80 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500">Score Nutricional</span>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
-              {overview.nutritional.averageNutritionalScore ?? '--'}
-            </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${nutTone.bg} ${nutTone.text}`}
-            >
-              {nutTone.label}
-            </span>
+      {/* Linha 1 Desktop: Resumo Duplo + Impacto Cruzado */}
+      <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
+        {/* Resumo Duplo */}
+        <section className="grid grid-cols-2 gap-2.5 lg:col-span-5 lg:gap-4">
+          <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-200/80 shadow-xs flex flex-col justify-between">
+            <span className="text-[11px] font-semibold text-slate-500">Score Nutricional</span>
+            <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-2xl lg:text-3xl font-black text-slate-900 tabular-nums">
+                {overview.nutritional.averageNutritionalScore ?? '--'}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${nutTone.bg} ${nutTone.text}`}
+              >
+                {nutTone.label}
+              </span>
+            </div>
+            <p className="text-[11px] text-emerald-700 font-medium mt-1">
+              {overview.nutritional.healthyFoodSharePercent}% comida de verdade
+            </p>
           </div>
-          <p className="text-[11px] text-emerald-700 font-medium mt-1">
-            {overview.nutritional.healthyFoodSharePercent}% comida de verdade
-          </p>
-        </div>
 
-        <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-200/80 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500">Score Financeiro</span>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
-              {overview.financial.averageFinancialScore ?? '--'}
-            </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${finTone.bg} ${finTone.text}`}
-            >
-              {finTone.label}
-            </span>
+          <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-200/80 shadow-xs flex flex-col justify-between">
+            <span className="text-[11px] font-semibold text-slate-500">Score Financeiro</span>
+            <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-2xl lg:text-3xl font-black text-slate-900 tabular-nums">
+                {overview.financial.averageFinancialScore ?? '--'}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${finTone.bg} ${finTone.text}`}
+              >
+                {finTone.label}
+              </span>
+            </div>
+            <p className="text-[11px] text-sky-700 font-medium mt-1">
+              Descontos: {formatCentsToBrl(overview.financial.totalDiscountsCents)}
+            </p>
           </div>
-          <p className="text-[11px] text-sky-700 font-medium mt-1">
-            Descontos: {formatCentsToBrl(overview.financial.totalDiscountsCents)}
-          </p>
-        </div>
-      </section>
+        </section>
 
-      {/* Alerta Nutricional & Impacto Financeiro dos Ultraprocessados */}
-      <section className="rounded-3xl bg-slate-900 text-white p-4 xs:p-5 shadow-md space-y-3">
+        {/* Alerta Nutricional & Impacto Financeiro dos Ultraprocessados */}
+        <section className="rounded-3xl bg-slate-900 text-white p-4 xs:p-5 shadow-md space-y-3 lg:col-span-7">
         <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>Impacto Cruzado: Bolso &times; Nutrição</span>
@@ -144,7 +148,10 @@ export function AnalyticsOverviewLive() {
           </div>
         </div>
       </section>
+      </div>
 
+      {/* Linha 2 Desktop: Qualidade NOVA + Gastos por Categoria lado a lado */}
+      <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
       {/* Distribuicao Alimentar NOVA */}
       <section className="rounded-3xl bg-white p-4 xs:p-5 ring-1 ring-slate-200/80 shadow-xs">
         <div className="flex items-center gap-1.5 mb-3">
@@ -200,6 +207,7 @@ export function AnalyticsOverviewLive() {
           </div>
         )}
       </section>
+      </div>
 
       {/* Evolucao Semanal */}
       <section className="rounded-3xl bg-white p-4 xs:p-5 ring-1 ring-slate-200/80 shadow-xs">

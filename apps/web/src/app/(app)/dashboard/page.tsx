@@ -26,11 +26,13 @@ export default async function DashboardPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="space-y-4">
-        <DashboardOverviewLive />
+      <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+        <div className="space-y-4 lg:col-span-7">
+          <DashboardOverviewLive />
+        </div>
 
         {/* Ultimas Notas Fiscais (Hidratadas via SSR + Atualizacao ao Vivo da Fila) */}
-        <section className="space-y-2.5">
+        <section className="space-y-2.5 lg:col-span-5">
           <div className="flex items-center justify-between px-0.5">
             <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
               <TrendingUp className="h-4 w-4 text-emerald-600" />

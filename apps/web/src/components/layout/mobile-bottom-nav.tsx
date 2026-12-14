@@ -20,7 +20,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed bottom-0 inset-x-0 z-40 pointer-events-none"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none"
     >
       <div className="max-w-[480px] mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pointer-events-auto">
         <div className="grid grid-cols-5 items-center">

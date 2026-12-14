@@ -119,6 +119,9 @@ export function ReceiptDetailLive({ receiptId }: { receiptId: string }) {
         </button>
       </div>
 
+      {/* Conteudo em 2 colunas no Desktop (Cupom+Itens | Feedback IA) */}
+      <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+        <div className="space-y-4 lg:col-span-5">
       {/* Cabecalho do Cupom Fiscal */}
       <section className="rounded-3xl bg-white p-4 xs:p-5 ring-1 ring-slate-200/80 shadow-xs">
         <div className="flex items-center gap-1.5 flex-wrap mb-2">
@@ -237,6 +240,10 @@ export function ReceiptDetailLive({ receiptId }: { receiptId: string }) {
         </section>
       )}
 
+      {/* Lista de Itens Categorizados (na coluna esquerda no desktop; no mobile fica abaixo do feedback via order) */}
+        </div>
+
+        <div className="space-y-4 lg:col-span-7 lg:sticky lg:top-6">
       {/* Diagnostico de IA (Google Gemini 3.1 Flash-Lite) */}
       {receipt.feedback && (
         <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white p-4 xs:p-5 shadow-lg">
@@ -391,6 +398,8 @@ export function ReceiptDetailLive({ receiptId }: { receiptId: string }) {
           </div>
         </section>
       )}
+        </div>
+      </div>
     </div>
   );
 }

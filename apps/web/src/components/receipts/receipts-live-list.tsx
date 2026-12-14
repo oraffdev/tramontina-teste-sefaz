@@ -96,9 +96,19 @@ export function ReceiptsLiveList({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div
+      className={
+        compact
+          ? 'space-y-2.5'
+          : 'space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3.5'
+      }
+    >
       {activeQueueCount > 0 && (
-        <div className="rounded-2xl bg-sky-50 ring-1 ring-sky-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div
+          className={`rounded-2xl bg-sky-50 ring-1 ring-sky-200 px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+            compact ? '' : 'lg:col-span-2'
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <Loader2 className="h-4 w-4 text-sky-600 animate-spin shrink-0" />
             <p className="text-xs font-medium text-sky-900 truncate">

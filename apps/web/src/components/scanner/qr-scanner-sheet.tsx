@@ -163,8 +163,8 @@ export function QrScannerSheet() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-xs">
-      <div className="w-full max-w-[480px] max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white p-4 xs:p-5 pb-safe shadow-2xl animate-in slide-in-from-bottom duration-200">
+    <div className="fixed inset-0 z-50 flex items-end lg:items-center lg:p-4 justify-center bg-slate-950/60 backdrop-blur-xs">
+      <div className="w-full max-w-[480px] lg:max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-white p-4 xs:p-5 lg:p-6 pb-safe lg:pb-6 shadow-2xl animate-in slide-in-from-bottom duration-200">
         <div className="flex items-center justify-between mb-3">
           <div>
             <h2 className="text-base xs:text-lg font-bold text-slate-900">

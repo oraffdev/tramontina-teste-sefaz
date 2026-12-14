@@ -12,7 +12,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:max-w-xl">
       <div>
         <h1 className="text-lg font-extrabold text-slate-900">Meu Perfil & Metas</h1>
         <p className="text-xs text-slate-500">

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { AppProviders } from '@/components/providers/app-providers';
+import { DesktopSidebar } from '@/components/layout/desktop-sidebar';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { PullToRefreshHandler } from '@/components/layout/pull-to-refresh';
 import { QrScannerSheet } from '@/components/scanner/qr-scanner-sheet';
@@ -41,9 +42,10 @@ export default async function ProtectedAppLayout({
     <AppProviders enableSessionKeepAlive>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <div className="min-h-[100dvh] bg-slate-100">
-          <div className="max-w-[480px] mx-auto min-h-[100dvh] bg-slate-50 shadow-xl flex flex-col">
+          <DesktopSidebar user={user} />
+          <div className="max-w-[480px] mx-auto min-h-[100dvh] bg-slate-50 shadow-xl flex flex-col lg:max-w-none lg:shadow-none lg:pl-64">
             {/* Header Mobile Server-Rendered (aparece instantaneamente no HTML inicial sem flash!) */}
-            <header className="sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-safe pb-3.5 shadow-md">
+            <header className="lg:hidden sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-safe pb-3.5 shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
@@ -74,7 +76,9 @@ export default async function ProtectedAppLayout({
               </div>
             </header>
 
-            <main className="flex-1 px-3.5 xs:px-4 pt-4 pb-28">{children}</main>
+            <main className="flex-1 px-3.5 xs:px-4 pt-4 pb-28 lg:px-8 lg:py-8 lg:pb-12 lg:max-w-6xl lg:w-full lg:mx-auto">
+              {children}
+            </main>
           </div>
         </div>
 
